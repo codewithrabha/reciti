@@ -16,7 +16,7 @@ ReCiti is an all-in-one civic intelligence, zero-broker community housing, and h
 
 ## Skills (read before implementing features)
 
-The `.claude/skills/` directory contains detailed architectural guides:
+The `.agent/skills/` directory contains detailed architectural guides:
 
 - **`reciti-architecture`** — Full system overview, project structure, tech stack, state management, feature map. **Read this first.**
 - **`reciti-data-layer`** — All Firestore collections, service files, gamification rules, tier thresholds, report lifecycle.

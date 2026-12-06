@@ -50,20 +50,47 @@ export const uploadImage = async (localUri: string, path: string): Promise<strin
   formData.append('upload_preset', UPLOAD_PRESET);
   formData.append('public_id', publicId);
 
-  const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
-    { method: 'POST', body: formData },
+  const url = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
+
+  // Expo SDK 57's WinterCG `fetch` rejects React Native `{ uri, type, name }`
+  // FormData parts with `Unsupported FormDataPart implementation`. `XMLHttpRequest`
+  // delegates directly to React Native's native NetworkingModule and supports them.
+  const data = await new Promise<{ secure_url?: string; error?: { message?: string } }>(
+    (resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+
+      xhr.onload = () => {
+        let parsed: { secure_url?: string; error?: { message?: string } } | null = null;
+        try {
+          parsed = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+        } catch {
+          // Non-JSON response from Cloudinary/proxy
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300 && parsed?.secure_url) {
+          resolve(parsed);
+          return;
+        }
+
+        console.error('[uploadImage] Cloudinary upload failed:', {
+          status: xhr.status,
+          response: parsed ?? xhr.responseText,
+        });
+        reject(new Error(parsed?.error?.message ?? 'Image upload failed.'));
+      };
+
+      xhr.onerror = () => {
+        reject(new Error('Network error while uploading image.'));
+      };
+
+      xhr.ontimeout = () => {
+        reject(new Error('Image upload timed out.'));
+      };
+
+      xhr.send(formData);
+    },
   );
-
-  const data = await response.json();
-
-  if (!response.ok || !data.secure_url) {
-    console.error('[uploadImage] Cloudinary upload failed:', {
-      status: response.status,
-      response: data,
-    });
-    throw new Error(data?.error?.message ?? 'Image upload failed.');
-  }
 
   return data.secure_url as string;
 };

@@ -3,7 +3,8 @@ import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { BroadcastNotificationDoc, ListingClaimDoc, ReportDoc, Tier } from './types';
+import { BroadcastNotificationDoc, ListingClaimDoc, ReportDoc, Tier, UserDoc } from './types';
+import { dispatchUserRegistered } from './services/webhookDispatcher';
 
 // Co-locate all Cloud Functions in asia-south1 (Mumbai)
 setGlobalOptions({ region: 'asia-south1' });
@@ -468,3 +469,36 @@ export const onBroadcastNotificationCreated = onDocumentCreated('broadcast_notif
     });
   }
 });
+
+// ─── Trigger 4: onUserCreated ────────────────────────────────────────────────
+/**
+ * Automatically alerts the admin via n8n (Hostinger VPS) when a new citizen creates an account.
+ * n8n forwards the alert to the Admin Telegram Bot and delivers a branded HTML email
+ * via Posta / Hostinger Business Email SMTP (notification@reciti.in).
+ */
+export const onUserCreated = onDocumentCreated('users/{uid}', async (event) => {
+  const snap = event.data;
+  if (!snap) return;
+
+  const uid = event.params.uid;
+  const userData = snap.data() as Partial<UserDoc> | undefined;
+  if (!userData) return;
+
+  const email = userData.email ?? null;
+  const displayName = userData.displayName ?? 'New Citizen';
+
+  console.log(`[onUserCreated] New user registered: ${displayName} (${uid}), email: ${email ?? 'N/A'}`);
+
+  await dispatchUserRegistered({
+    event: 'user_registered',
+    uid,
+    email,
+    displayName,
+    photoURL: userData.photoURL ?? null,
+    provider: userData.provider ?? (email ? 'email' : 'unknown'),
+    civicPoints: userData.civicPoints ?? 0,
+    tier: userData.tier ?? 'Tourist',
+    createdAt: new Date().toISOString(),
+  });
+});
+

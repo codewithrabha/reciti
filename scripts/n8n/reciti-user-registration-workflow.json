@@ -1,0 +1,235 @@
+[
+  {
+    "updatedAt": "2026-10-18T22:42:04.000Z",
+    "createdAt": "2026-10-18T21:25:03.084Z",
+    "id": "OaYqF5iaKOPq9zbD",
+    "name": "ReCiti - New User Registration Alert (Email + Telegram)",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "reciti-events",
+          "options": {}
+        },
+        "id": "957d1414-4508-491d-a7a8-60f2251e1e10",
+        "name": "ReCiti Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          0,
+          128
+        ],
+        "webhookId": "reciti-events-webhook"
+      },
+      {
+        "parameters": {
+          "jsCode": "const crypto = require('crypto');\n\n// 1. Shared secret (must match N8N_WEBHOOK_SECRET in functions/.env)\nconst secret = $env.N8N_WEBHOOK_SECRET;\n\nconst headers = $json.headers || {};\nconst headerSig = headers['x-reciti-signature'];\nconst payload = $json.body || $json;\nconst rawBody = JSON.stringify(payload);\n\n// 2. Reject if signature header is missing\nif (!headerSig) {\n  throw new Error('Unauthorized: Missing x-reciti-signature header');\n}\n\n// 3. Verify HMAC signature\nconst calculatedSig = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');\nif (headerSig !== calculatedSig) {\n  throw new Error('Unauthorized: Invalid HMAC signature from ReCiti Backend');\n}\n\nreturn [payload];"
+        },
+        "id": "ba0ccdb6-9d40-4f35-9203-fe396b3847cf",
+        "name": "Verify HMAC Secret",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          224,
+          128
+        ]
+      },
+      {
+        "parameters": {
+          "chatId": "={{ $env.TELEGRAM_ADMIN_CHAT_ID || '620258661' }}",
+          "text": "=≡ƒÜ¿ *New Citizen Registered on ReCiti!*\nΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöü\n≡ƒæñ *Name:* {{ $json.displayName }}\n≡ƒôº *Email:* {{ $json.email || 'Not provided' }}\n≡ƒöæ *Auth Provider:* {{ $json.provider || 'email' }}\nΓ¡É *Karma Tier:* {{ $json.tier || 'Tourist' }} ({{ $json.civicPoints || 0 }} pts)\n≡ƒåö *User ID:* `{{ $json.uid }}`\nΓÅ░ *Registered At:* {{ $json.createdAt }}\nΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöüΓöü",
+          "additionalFields": {
+            "parse_mode": "Markdown"
+          }
+        },
+        "id": "16981fd6-b26e-49c8-a90d-ef4bac7b61a0",
+        "name": "Send Telegram Alert",
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          464,
+          0
+        ],
+        "webhookId": "53b1cc11-a27c-4077-a7af-a8f891808d6c",
+        "credentials": {
+          "telegramApi": {
+            "id": "SyM5So0E3j8q3gIh",
+            "name": "Telegram account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "fromEmail": "ReCiti System <notification@reciti.in>",
+          "toEmail": "={{ $env.ADMIN_NOTIFICATION_EMAIL || 'abhijitrabha.dev@gmail.com' }}",
+          "subject": "=[ReCiti Alert] New Citizen Joined: {{ $json.displayName }}",
+          "html": "=<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <style>\n    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #0f172a; }\n    .card { max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }\n    .header { background: #059669; padding: 24px; text-align: center; color: #ffffff; }\n    .header h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.025em; }\n    .content { padding: 24px; }\n    .item { margin-bottom: 16px; }\n    .label { font-size: 12px; font-weight: 600; text-transform: uppercase; color: #64748b; margin-bottom: 4px; letter-spacing: 0.05em; }\n    .value { font-size: 15px; font-weight: 500; color: #0f172a; }\n    .badge { display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; background: #ecfdf5; color: #059669; }\n    .uid-box { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; background: #f1f5f9; padding: 6px 10px; border-radius: 6px; display: inline-block; color: #334155; }\n    .footer { padding: 16px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #f1f5f9; }\n  </style>\n</head>\n<body>\n  <div class=\"card\">\n    <div class=\"header\">\n      <h2>≡ƒÄë New User Registered</h2>\n    </div>\n    <div class=\"content\">\n      <div class=\"item\">\n        <div class=\"label\">Citizen Name</div>\n        <div class=\"value\">{{ $json.displayName }}</div>\n      </div>\n      <div class=\"item\">\n        <div class=\"label\">Email Address</div>\n        <div class=\"value\">{{ $json.email || 'None' }}</div>\n      </div>\n      <div class=\"item\">\n        <div class=\"label\">Authentication Provider</div>\n        <div class=\"value\"><span class=\"badge\">{{ $json.provider || 'email' }}</span></div>\n      </div>\n      <div class=\"item\">\n        <div class=\"label\">Civic Tier</div>\n        <div class=\"value\">{{ $json.tier || 'Tourist' }} ({{ $json.civicPoints || 0 }} pts)</div>\n      </div>\n      <div class=\"item\">\n        <div class=\"label\">User ID (Firebase UID)</div>\n        <div class=\"value\"><span class=\"uid-box\">{{ $json.uid }}</span></div>\n      </div>\n      <div class=\"item\">\n        <div class=\"label\">Registration Timestamp</div>\n        <div class=\"value\">{{ $json.createdAt }}</div>\n      </div>\n    </div>\n    <div class=\"footer\">\n      ReCiti Automated Civic Intelligence Network ΓÇó Hostinger VPS Dispatcher\n    </div>\n  </div>\n</body>\n</html>",
+          "options": {}
+        },
+        "id": "ac326524-2635-4cae-af41-40aefc0fb2e7",
+        "name": "Send Admin Email",
+        "type": "n8n-nodes-base.emailSend",
+        "typeVersion": 2.1,
+        "position": [
+          464,
+          240
+        ],
+        "webhookId": "27196c83-2d8f-4b9e-8eb1-a80d8de1d720",
+        "credentials": {
+          "smtp": {
+            "id": "abswSoQWGaXCbrJb",
+            "name": "SMTP account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "c1f10001-condition-0001",
+                "leftValue": "={{ $json.email }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "d2e20001-0000-4000-8000-000000000005",
+        "name": "Has Email?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          464,
+          380
+        ]
+      },
+      {
+        "parameters": {
+          "fromEmail": "ReCiti Community <notification@reciti.in>",
+          "toEmail": "={{ $json.email }}",
+          "subject": "=Welcome to ReCiti, {{ $json.displayName }}! ≡ƒÅÖ∩╕Å",
+          "html": "=<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <style>\n    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #0f172a; }\n    .card { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }\n    .header { background: #059669; padding: 36px 24px; text-align: center; color: #ffffff; }\n    .header h1 { margin: 0 0 8px; font-size: 24px; font-weight: 800; }\n    .header p { margin: 0; font-size: 14px; opacity: 0.9; }\n    .content { padding: 32px 28px; line-height: 1.6; }\n    .welcome-text { font-size: 16px; color: #334155; margin-bottom: 24px; }\n    .feature-grid { background: #f8fafc; border-radius: 12px; padding: 20px; margin-bottom: 24px; }\n    .feature-item { margin-bottom: 14px; display: flex; align-items: flex-start; }\n    .feature-item:last-child { margin-bottom: 0; }\n    .feature-icon { font-size: 18px; margin-right: 12px; }\n    .feature-title { font-weight: 600; font-size: 14px; color: #0f172a; }\n    .feature-desc { font-size: 13px; color: #64748b; margin: 2px 0 0; }\n    .tier-badge { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 14px 18px; text-align: center; margin-bottom: 28px; }\n    .tier-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #059669; letter-spacing: 0.05em; }\n    .tier-name { font-size: 18px; font-weight: 800; color: #065f46; margin: 2px 0; }\n    .btn-container { text-align: center; margin: 28px 0 16px; }\n    .btn { display: inline-block; background-color: #059669; color: #ffffff !important; text-decoration: none; padding: 14px 32px; border-radius: 9999px; font-size: 15px; font-weight: 700; }\n    .footer { padding: 24px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #f1f5f9; background: #ffffff; }\n  </style>\n</head>\n<body>\n  <div class=\"card\">\n    <div class=\"header\">\n      <h1>Welcome to ReCiti ≡ƒÅÖ∩╕Å</h1>\n      <p>Your hyperlocal civic intelligence & community platform</p>\n    </div>\n    <div class=\"content\">\n      <p class=\"welcome-text\">\n        Hi <strong>{{ $json.displayName }}</strong>,<br><br>\n        Thank you for joining ReCiti! You are now part of a neighborhood-first civic network transforming local community engagement, zero-broker housing, and verified city discovery.\n      </p>\n      <div class=\"tier-badge\">\n        <div class=\"tier-title\">Starting Civic Status</div>\n        <div class=\"tier-name\">{{ $json.tier || 'Tourist' }} ΓÇó {{ $json.civicPoints || 0 }} Karma Points</div>\n        <div style=\"font-size: 12px; color: #047857; margin-top: 4px;\">Level up to Resident, Advocate, and Guardian as you participate!</div>\n      </div>\n      <div class=\"feature-grid\">\n        <div class=\"feature-item\">\n          <span class=\"feature-icon\">≡ƒô╕</span>\n          <div>\n            <div class=\"feature-title\">Spot & Report Civic Wins or Fails</div>\n            <div class=\"feature-desc\">Report potholes, waste, or infrastructure issues directly to community watch (+10 pts).</div>\n          </div>\n        </div>\n        <div class=\"feature-item\">\n          <span class=\"feature-icon\">≡ƒÅí</span>\n          <div>\n            <div class=\"feature-title\">Zero-Broker Housing & Stay Intel</div>\n            <div class=\"feature-desc\">Discover verified rentals directly with owners and zero commission fees.</div>\n          </div>\n        </div>\n        <div class=\"feature-item\">\n          <span class=\"feature-icon\">≡ƒôì</span>\n          <div>\n            <div class=\"feature-title\">Hyperlocal Discovery & Events</div>\n            <div class=\"feature-desc\">Explore verified neighborhood businesses, local services, and city happenings.</div>\n          </div>\n        </div>\n      </div>\n      <div class=\"btn-container\">\n        <a href=\"https://reciti.in\" class=\"btn\">Open ReCiti App</a>\n      </div>\n    </div>\n    <div class=\"footer\">\n      Questions or need help? Reach us at <a href=\"mailto:support@reciti.in\" style=\"color: #059669;\">support@reciti.in</a><br>\n      ┬⌐ 2026 ReCiti Platform. All rights reserved.\n    </div>\n  </div>\n</body>\n</html>",
+          "options": {}
+        },
+        "id": "e3f30001-0000-4000-8000-000000000006",
+        "name": "Send Citizen Welcome Email",
+        "type": "n8n-nodes-base.emailSend",
+        "typeVersion": 2.1,
+        "position": [
+          700,
+          380
+        ],
+        "credentials": {
+          "smtp": {
+            "id": "abswSoQWGaXCbrJb",
+            "name": "SMTP account"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "ReCiti Webhook": {
+        "main": [
+          [
+            {
+              "node": "Verify HMAC Secret",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Verify HMAC Secret": {
+        "main": [
+          [
+            {
+              "node": "Send Telegram Alert",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Send Admin Email",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Has Email?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Has Email?": {
+        "main": [
+          [
+            {
+              "node": "Send Citizen Welcome Email",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          []
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate",
+      "timeSavedMode": "fixed",
+      "callerPolicy": "workflowsFromSameOwner",
+      "availableInMCP": false
+    },
+    "staticData": null,
+    "meta": {
+      "templateCredsSetupCompleted": true
+    },
+    "nodeGroups": [],
+    "pinData": {},
+    "versionId": "4af4a190-0ff3-46e3-ace7-a8946c10b98f",
+    "activeVersionId": "4af4a190-0ff3-46e3-ace7-a8946c10b98f",
+    "versionCounter": 16,
+    "triggerCount": 1,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-10-18T21:25:03.130Z",
+        "createdAt": "2026-10-18T21:25:03.130Z",
+        "role": "workflow:owner",
+        "workflowId": "OaYqF5iaKOPq9zbD",
+        "projectId": "fyYAPXCnQGHEkhFT",
+        "project": {
+          "updatedAt": "2026-10-18T18:47:31.502Z",
+          "createdAt": "2026-10-18T18:41:31.083Z",
+          "id": "fyYAPXCnQGHEkhFT",
+          "name": "Abhijit Rabha <abhijitrabha.dev@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "fc344766-9ba1-4e06-ac18-cabf04e1d39b"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": "38d0bf90",
+      "description": ""
+    }
+  }
+]

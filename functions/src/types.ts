@@ -48,6 +48,8 @@ export interface UserDoc {
   photoURL: string | null;
   civicPoints: number;
   tier: Tier;
+  provider?: string | null;
+  createdAt?: Timestamp | null;
 }
 
 export interface NotificationDoc {
